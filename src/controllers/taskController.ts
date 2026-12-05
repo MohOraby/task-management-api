@@ -2,7 +2,7 @@ import { Response } from 'express';
 import Task, { ITask } from '../models/task';
 import { AuthRequest } from '../middlewares/authMiddleware';
 import { FilterQuery } from 'mongoose';
-import { validateTaskIdParam, validateTaskSchema } from '../utils/taskValidation';
+import { parsePagination, validateTaskIdParam, validateTaskSchema } from '../utils/taskValidation';
 
 export async function createTask(req: AuthRequest, res: Response) {
   const { title, description, status, priority, dueDate } = req.body as unknown as Omit<ITask, 'userId | isDeleted'>;
@@ -30,12 +30,13 @@ export async function createTask(req: AuthRequest, res: Response) {
 
     return res.status(201).json({ message: 'Task created', taskId: newTask._id });
   } catch (error) {
-    return res.status(500).json({ message: 'Server error', error });
+    console.error(error);
+    return res.status(500).json({ message: 'Internal server error' });
   }
 }
 
 export async function getAllTasks(req: AuthRequest, res: Response) {
-  const { page = 1, limit = 10, title, status, priority } = req.query;
+  const { page, limit, title, status, priority } = req.query;
   const { userId } = req;
 
   try {
@@ -53,13 +54,16 @@ export async function getAllTasks(req: AuthRequest, res: Response) {
       filter.title = { $regex: title, $options: 'i' };
     }
 
+    const { page: pageNum, limit: limitNum } = parsePagination(page, limit);
+
     const tasks = await Task.find(filter) // maybe we could add a `select` function, but I feel all fields are useful in the response
       .sort('-createdAt')
-      .limit(Number(limit))
-      .skip((Number(page) - 1) * Number(limit));
+      .limit(limitNum)
+      .skip((pageNum - 1) * limitNum);
     return res.status(200).json({ message: 'Tasks fetched', tasks });
   } catch (error) {
-    return res.status(500).json({ message: 'Server error', error });
+    console.error(error);
+    return res.status(500).json({ message: 'Internal server error' });
   }
 }
 
@@ -79,7 +83,8 @@ export async function getTaskById(req: AuthRequest, res: Response) {
 
     return res.json({ message: 'Task fetched', task });
   } catch (error) {
-    return res.status(500).json({ message: 'Server error', error });
+    console.error(error);
+    return res.status(500).json({ message: 'Internal server error' });
   }
 }
 
@@ -118,7 +123,8 @@ export async function updateTask(req: AuthRequest, res: Response) {
 
     return res.json({ message: 'Task updated' });
   } catch (error) {
-    return res.status(500).json({ message: 'Server error', error });
+    console.error(error);
+    return res.status(500).json({ message: 'Internal server error' });
   }
 }
 
@@ -142,6 +148,7 @@ export async function deleteTask(req: AuthRequest, res: Response) {
 
     return res.json({ message: 'Task deleted' });
   } catch (error) {
-    return res.status(500).json({ message: 'Server error', error });
+    console.error(error);
+    return res.status(500).json({ message: 'Internal server error' });
   }
 }

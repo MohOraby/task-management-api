@@ -1,6 +1,6 @@
 import { strict as assert } from 'assert';
 import Joi from 'joi';
-import { validateTaskSchema, validateTaskIdParam } from '../src/utils/taskValidation';
+import { validateTaskSchema, validateTaskIdParam, parsePagination } from '../src/utils/taskValidation';
 import { TaskPriorityType, TaskStatusType } from '../src/models/task';
 
 describe('Task Validation Schema', () => {
@@ -94,5 +94,26 @@ describe('Task ID Validation', () => {
       const joiError = err as Joi.ValidationError;
       assert.ok(joiError.details[0].message.includes('"taskId" is required'));
     }
+  });
+});
+
+describe('Pagination Validation', () => {
+  it('should return defaults when page and limit are omitted', () => {
+    assert.deepEqual(parsePagination(undefined, undefined), { page: 1, limit: 10 });
+  });
+
+  it('should parse valid positive integer strings', () => {
+    assert.deepEqual(parsePagination('3', '25'), { page: 3, limit: 25 });
+  });
+
+  it('should fall back to defaults for zero, negative, non-numeric, or array values', () => {
+    assert.deepEqual(parsePagination('0', '0'), { page: 1, limit: 10 });
+    assert.deepEqual(parsePagination('-2', '-5'), { page: 1, limit: 10 });
+    assert.deepEqual(parsePagination('abc', 'xyz'), { page: 1, limit: 10 });
+    assert.deepEqual(parsePagination(['1', '2'], ['5']), { page: 1, limit: 10 });
+  });
+
+  it('should clamp limit to 100', () => {
+    assert.deepEqual(parsePagination('2', '500'), { page: 2, limit: 100 });
   });
 });

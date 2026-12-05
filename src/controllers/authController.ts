@@ -27,7 +27,8 @@ export async function register(req: Request, res: Response) {
 
     return res.status(201).json({ message: 'User registered successfully', userId: newUser._id, token });
   } catch (error) {
-    return res.status(500).json({ message: 'Server error', error });
+    console.error(error);
+    return res.status(500).json({ message: 'Internal server error' });
   }
 }
 
@@ -56,6 +57,7 @@ export async function login(req: Request, res: Response) {
 
     return res.json({ token });
   } catch (error) {
-    return res.status(500).json({ message: 'Server error', error });
+    console.error(error);
+    return res.status(500).json({ message: 'Internal server error' });
   }
 }
